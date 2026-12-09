@@ -1,4 +1,5 @@
 namespace RetoPedidos.Repositories;
+
 using RetoPedidos.Models;
 using Microsoft.Data.SqlClient;
 using System.Linq.Expressions;
@@ -9,8 +10,10 @@ public class PedidoRepository : IPedidoRepository
 
     public PedidoRepository(string connectionString)
     {
-        this._connectionString = connectionString;
+        _connectionString = connectionString;
     }
+
+
     public async Task<List<Pedido>> GetAllAsync()
     {
         List<Pedido> Pedidos = new List<Pedido>();
@@ -25,13 +28,13 @@ public class PedidoRepository : IPedidoRepository
             {
                 using (var reader = await command.ExecuteReaderAsync())
                 {
-                    while(await reader.ReadAsync())
+                    while (await reader.ReadAsync())
                     {
                         Pedido pedido = new Pedido
                         {
                             Id = Convert.ToInt32(reader["Id"]),
                             Cliente = Convert.ToString(reader["Cliente"]),
-                            Importe = Convert.ToDouble(reader["Importe"]),
+                            Importe = Convert.ToDecimal(reader["Importe"]),
                             Cantidad = Convert.ToInt32(reader["Cantidad"])
                         };
 
@@ -47,7 +50,7 @@ public class PedidoRepository : IPedidoRepository
     {
         Pedido pedido = null;
 
-        using (var connection = new SqlConnecion(_connectionString))
+        using (var connection = new SqlConnection(_connectionString))
         {
             await connection.OpenAsync();
 
@@ -56,15 +59,15 @@ public class PedidoRepository : IPedidoRepository
             {
                 command.Parameters.AddWithValue("@Id", id);
 
-                using(var reader = await command.ExecuteReaderAsync())
+                using (var reader = await command.ExecuteReaderAsync())
                 {
-                    if(await reader.ReadAsync())
+                    if (await reader.ReadAsync())
                     {
                         pedido = new Pedido
                         {
                             Id = Convert.ToInt32(reader["Id"]),
                             Cliente = Convert.ToString(reader["Cliente"]),
-                            Importe = Convert.ToDouble(reader["Importe"]),
+                            Importe = Convert.ToDecimal(reader["Importe"]),
                             Cantidad = Convert.ToInt32(reader["Cantidad"])
                         };
                     }
@@ -76,18 +79,34 @@ public class PedidoRepository : IPedidoRepository
     }
     public async Task<int> AddAsync(Pedido pedido)
     {
-        
+        using (var connection = new SqlConnection(_connectionString))
+        {
+            await connection.OpenAsync();
+
+            string query = @"Insert into Pedidos (Cliente, Importe, Cantidad)
+                            output inserted.Id
+                            values (@Cliente, @Importe, @Cantidad)";
+
+            using (var command = new SqlCommand(query, connection))
+            {
+                command.Parameters.AddWithValue("@Cliente", pedido.Cliente);
+                command.Parameters.AddWithValue("@Importe", pedido.Importe);
+                command.Parameters.AddWithValue("@Cantidad", pedido.Cantidad);
+
+                return Convert.ToInt32(await command.ExecuteScalarAsync());
+            }
+        }
     }
     public async Task<bool> UpdateAsync(Pedido pedido)
     {
-        
+        throw new NotImplementedException();
     }
     public async Task<bool> DeleteAsync(int id)
     {
-        
+        throw new NotImplementedException();
     }
     public async Task<List<Pedido>> GetByClienteAsync(string cliente)
     {
-        
+        throw new NotImplementedException();
     }
 }
