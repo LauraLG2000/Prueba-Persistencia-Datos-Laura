@@ -6,19 +6,20 @@ using System.Linq.Expressions;
 
 public class PedidoRepository : IPedidoRepository
 {
-    private readonly string _connectionString;
+    private readonly IConfiguration _configuration;
 
-    public PedidoRepository(string connectionString)
+    public PedidoRepository(IConfiguration configuration)
     {
-        _connectionString = connectionString;
+        _configuration = configuration;
     }
-
 
     public async Task<List<Pedido>> GetAllAsync()
     {
         List<Pedido> Pedidos = new List<Pedido>();
 
-        using (var connection = new SqlConnection(_connectionString))
+        string? connectionString = _configuration.GetConnectionString("_connectionString");
+
+        using (var connection = new SqlConnection(connectionString))
         {
             await connection.OpenAsync();
 
@@ -50,7 +51,9 @@ public class PedidoRepository : IPedidoRepository
     {
         Pedido pedido = null;
 
-        using (var connection = new SqlConnection(_connectionString))
+        string? connectionString = _configuration.GetConnectionString("_connectionString");
+
+        using (var connection = new SqlConnection(connectionString))
         {
             await connection.OpenAsync();
 
@@ -79,7 +82,9 @@ public class PedidoRepository : IPedidoRepository
     }
     public async Task<int> AddAsync(Pedido pedido)
     {
-        using (var connection = new SqlConnection(_connectionString))
+        string? connectionString = _configuration.GetConnectionString("_connectionString");
+
+        using (var connection = new SqlConnection(connectionString))
         {
             await connection.OpenAsync();
 
@@ -101,7 +106,9 @@ public class PedidoRepository : IPedidoRepository
     {
         try
         {
-            using (var connection = new SqlConnection(_connectionString))
+            string? connectionString = _configuration.GetConnectionString("_connectionString");
+
+            using (var connection = new SqlConnection(connectionString))
             {
                 await connection.OpenAsync();
 
@@ -114,19 +121,43 @@ public class PedidoRepository : IPedidoRepository
                     command.Parameters.AddWithValue("@Cliente", pedido.Cliente);
                     command.Parameters.AddWithValue("@Importe", pedido.Importe);
                     command.Parameters.AddWithValue("@Cantidad", pedido.Cantidad);
-
-                    await command.ExecuteNonQueryAsync();
                 }
             }
-        } catch(SqlException ex)
+
+            return true;
+        }
+        catch (SqlException ex)
         {
             Console.WriteLine($"Error SQL: {ex.Message}");
-            throw;
+            return false;
         }
+
     }
     public async Task<bool> DeleteAsync(int id)
     {
-        throw new NotImplementedException();
+        try
+        {
+            string? connectionString = _configuration.GetConnectionString("_connectionString");
+
+            using (var connection = new SqlConnection(connectionString))
+            {
+                await connection.OpenAsync();
+
+                string query = @"Delete from Pedidos where Id = @Id";
+
+                using (var command = new SqlCommand(query, connection))
+                {
+                    command.Parameters.AddWithValue("@Id", id);
+                }
+            }
+            return true;
+        }
+        catch (SqlException ex)
+        {
+            Console.WriteLine($"Error SQL: {ex.Message}");
+            return false;
+        }
+
     }
     public async Task<List<Pedido>> GetByClienteAsync(string cliente)
     {
