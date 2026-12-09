@@ -45,7 +45,34 @@ public class PedidoRepository : IPedidoRepository
     }
     public async Task<Pedido?> GetByIdAsync(int id)
     {
-        
+        Pedido pedido = null;
+
+        using (var connection = new SqlConnecion(_connectionString))
+        {
+            await connection.OpenAsync();
+
+            string query = "Select * from Pedidos where Id = @Id";
+            using (var command = new SqlCommand(query, connection))
+            {
+                command.Parameters.AddWithValue("@Id", id);
+
+                using(var reader = await command.ExecuteReaderAsync())
+                {
+                    if(await reader.ReadAsync())
+                    {
+                        pedido = new Pedido
+                        {
+                            Id = Convert.ToInt32(reader["Id"]),
+                            Cliente = Convert.ToString(reader["Cliente"]),
+                            Importe = Convert.ToDouble(reader["Importe"]),
+                            Cantidad = Convert.ToInt32(reader["Cantidad"])
+                        };
+                    }
+                }
+            }
+        }
+
+        return pedido;
     }
     public async Task<int> AddAsync(Pedido pedido)
     {
