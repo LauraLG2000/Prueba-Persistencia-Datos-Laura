@@ -99,7 +99,30 @@ public class PedidoRepository : IPedidoRepository
     }
     public async Task<bool> UpdateAsync(Pedido pedido)
     {
-        throw new NotImplementedException();
+        try
+        {
+            using (var connection = new SqlConnection(_connectionString))
+            {
+                await connection.OpenAsync();
+
+                string query = @"Update Pedidos set Cliente=@Cliente, Importe=@Importe, Cantidad=@Cantidad
+                                where Id = @Id";
+
+                using (var command = new SqlCommand(query, connection))
+                {
+                    command.Parameters.AddWithValue("@Id", pedido.Id);
+                    command.Parameters.AddWithValue("@Cliente", pedido.Cliente);
+                    command.Parameters.AddWithValue("@Importe", pedido.Importe);
+                    command.Parameters.AddWithValue("@Cantidad", pedido.Cantidad);
+
+                    await command.ExecuteNonQueryAsync();
+                }
+            }
+        } catch(SqlException ex)
+        {
+            Console.WriteLine($"Error SQL: {ex.Message}");
+            throw;
+        }
     }
     public async Task<bool> DeleteAsync(int id)
     {
